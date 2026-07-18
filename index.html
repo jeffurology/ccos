@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CCOS Patient Companion — Prototype</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Bitter:wght@600;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --pine:#1B4D43; --pine-deep:#123830; --paper:#FAF7F2; --card:#FFFFFF;
+    --ink:#26221C; --ink-soft:#6B6459; --line:#E7E0D5;
+    --green:#2E7D4F; --green-soft:#E4F2E9;
+    --amber:#B45309; --amber-soft:#FBEEDC;
+    --blue:#2B5B8A; --blue-soft:#E5EEF6;
+    --r:14px;
+  }
+  *{margin:0;padding:0;box-sizing:border-box}
+  body{background:#DDD6CA;font-family:'Atkinson Hyperlegible',sans-serif;color:var(--ink);
+    display:flex;justify-content:center;padding:24px 12px;min-height:100vh}
+  .phone{width:400px;max-width:100%;background:var(--paper);border-radius:32px;
+    box-shadow:0 24px 60px rgba(38,34,28,.25);overflow:hidden;display:flex;flex-direction:column;
+    height:840px;position:relative}
+  /* header */
+  .top{background:var(--pine);color:#fff;padding:20px 22px 16px}
+  .top .brand{font-size:12px;letter-spacing:.14em;text-transform:uppercase;opacity:.75}
+  .top h1{font-family:'Bitter',serif;font-weight:800;font-size:22px;margin-top:2px}
+  .top .sub{font-size:14px;opacity:.85;margin-top:2px}
+  /* content area */
+  .screens{flex:1;overflow-y:auto;padding:18px 18px 96px}
+  .screen{display:none}
+  .screen.active{display:block;animation:fade .25s ease}
+  @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+  @media (prefers-reduced-motion: reduce){.screen.active{animation:none}}
+  h2{font-family:'Bitter',serif;font-weight:800;font-size:20px;margin:6px 2px 14px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);
+    padding:16px;margin-bottom:14px}
+  .eyebrow{font-size:12px;letter-spacing:.12em;text-transform:uppercase;color:var(--ink-soft);
+    font-weight:700;margin-bottom:6px}
+  /* NEXT ACTION hero */
+  .next{background:var(--pine);color:#fff;border:none}
+  .next .eyebrow{color:#CBDCD6}
+  .next h3{font-family:'Bitter',serif;font-size:19px;font-weight:800;line-height:1.3;margin-bottom:6px}
+  .next p{font-size:15px;line-height:1.5;color:#E4EDEA;margin-bottom:14px}
+  .btn{display:inline-block;border:none;border-radius:10px;padding:13px 18px;font-size:16px;
+    font-weight:700;font-family:inherit;cursor:pointer;width:100%;text-align:center}
+  .btn-light{background:#fff;color:var(--pine-deep)}
+  .btn-ghost{background:transparent;color:#fff;border:2px solid rgba(255,255,255,.5);margin-top:8px}
+  .btn-pine{background:var(--pine);color:#fff}
+  .btn-outline{background:transparent;color:var(--pine);border:2px solid var(--pine)}
+  .btn:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+  /* pathway spine — signature element */
+  .path{list-style:none;position:relative;padding-left:34px}
+  .path::before{content:"";position:absolute;left:11px;top:10px;bottom:10px;width:3px;
+    background:var(--line);border-radius:3px}
+  .path li{position:relative;padding:0 0 22px 8px}
+  .path li:last-child{padding-bottom:4px}
+  .path .dot{position:absolute;left:-31px;top:2px;width:22px;height:22px;border-radius:50%;
+    background:var(--card);border:3px solid var(--line);display:flex;align-items:center;justify-content:center;
+    font-size:12px;color:#fff}
+  .path .done .dot{background:var(--green);border-color:var(--green)}
+  .path .done .dot::after{content:"✓";font-weight:700}
+  .path .now .dot{background:var(--amber);border-color:var(--amber);animation:pulse 2s infinite}
+  @keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(180,83,9,.35)}50%{box-shadow:0 0 0 8px rgba(180,83,9,0)}}
+  @media (prefers-reduced-motion: reduce){.path .now .dot{animation:none}}
+  .path .stage{font-weight:700;font-size:16px}
+  .path .done .stage{color:var(--ink-soft)}
+  .path .now .stage{color:var(--amber)}
+  .path .note{font-size:14px;color:var(--ink-soft);line-height:1.4;margin-top:2px}
+  /* auth tracker */
+  .tracker{display:flex;justify-content:space-between;margin:18px 4px 10px;position:relative}
+  .tracker::before{content:"";position:absolute;top:11px;left:12%;right:12%;height:3px;background:var(--line)}
+  .tstep{display:flex;flex-direction:column;align-items:center;width:25%;position:relative;z-index:1}
+  .tstep .tdot{width:24px;height:24px;border-radius:50%;background:var(--card);
+    border:3px solid var(--line);display:flex;align-items:center;justify-content:center;font-size:12px;color:#fff}
+  .tstep.done .tdot{background:var(--green);border-color:var(--green)}
+  .tstep.done .tdot::after{content:"✓";font-weight:700}
+  .tstep .tlabel{font-size:12px;font-weight:700;margin-top:6px;text-align:center;color:var(--ink-soft)}
+  .tstep.done .tlabel{color:var(--green)}
+  .pill{display:inline-block;border-radius:999px;padding:4px 12px;font-size:13px;font-weight:700}
+  .pill-green{background:var(--green-soft);color:var(--green)}
+  .pill-amber{background:var(--amber-soft);color:var(--amber)}
+  .pill-blue{background:var(--blue-soft);color:var(--blue)}
+  .deadline{background:var(--amber-soft);border:1px solid #EBCFA6;border-radius:var(--r);
+    padding:14px 16px;display:flex;gap:12px;align-items:flex-start;margin-bottom:14px}
+  .deadline .big{font-family:'Bitter',serif;font-size:30px;font-weight:800;color:var(--amber);line-height:1}
+  .deadline .small{font-size:12px;font-weight:700;color:var(--amber);text-transform:uppercase;letter-spacing:.08em}
+  .deadline p{font-size:14px;line-height:1.45;margin-top:2px}
+  /* messages */
+  .thread{display:flex;flex-direction:column;gap:10px;margin-bottom:14px}
+  .msg{max-width:82%;padding:12px 14px;border-radius:16px;font-size:15px;line-height:1.45}
+  .msg.aria{background:var(--card);border:1px solid var(--line);border-bottom-left-radius:4px;align-self:flex-start}
+  .msg.me{background:var(--pine);color:#fff;border-bottom-right-radius:4px;align-self:flex-end}
+  .msg .who{font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;
+    color:var(--ink-soft);margin-bottom:4px}
+  .msg.me .who{color:#BFD4CD}
+  .composer{display:flex;gap:8px}
+  .composer input{flex:1;border:2px solid var(--line);border-radius:12px;padding:12px;font-size:15px;
+    font-family:inherit;background:var(--card)}
+  .composer button{width:52px;border-radius:12px;border:none;background:var(--pine);color:#fff;
+    font-size:20px;cursor:pointer}
+  .human-note{font-size:13px;color:var(--ink-soft);text-align:center;margin-top:10px;line-height:1.4}
+  /* meds */
+  .med{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 0;
+    border-bottom:1px solid var(--line)}
+  .med:last-child{border-bottom:none}
+  .med .name{font-weight:700;font-size:16px}
+  .med .detail{font-size:13px;color:var(--ink-soft);margin-top:2px}
+  .med button{border:2px solid var(--pine);background:transparent;color:var(--pine);border-radius:9px;
+    padding:8px 12px;font-weight:700;font-family:inherit;font-size:13px;cursor:pointer;white-space:nowrap}
+  .med button[disabled]{border-color:var(--line);color:var(--ink-soft);cursor:default}
+  /* appts */
+  .appt{display:flex;gap:14px;padding:14px 0;border-bottom:1px solid var(--line);align-items:flex-start}
+  .appt:last-child{border-bottom:none}
+  .date-chip{background:var(--pine);color:#fff;border-radius:10px;text-align:center;
+    padding:8px 10px;min-width:58px}
+  .date-chip .mo{font-size:11px;text-transform:uppercase;letter-spacing:.08em;opacity:.8}
+  .date-chip .day{font-family:'Bitter',serif;font-size:22px;font-weight:800;line-height:1.1}
+  .appt .what{font-weight:700;font-size:15px}
+  .appt .where{font-size:13px;color:var(--ink-soft);margin:2px 0 8px;line-height:1.35}
+  .appt .row{display:flex;gap:8px}
+  .chipbtn{border:2px solid var(--pine);background:transparent;color:var(--pine);border-radius:8px;
+    padding:6px 10px;font-size:13px;font-weight:700;font-family:inherit;cursor:pointer}
+  .chipbtn.solid{background:var(--pine);color:#fff}
+  /* learn */
+  .doc{display:flex;gap:12px;align-items:center;padding:13px 0;border-bottom:1px solid var(--line)}
+  .doc:last-child{border-bottom:none}
+  .doc .icon{width:44px;height:44px;border-radius:10px;background:var(--blue-soft);color:var(--blue);
+    display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0}
+  .doc .t{font-weight:700;font-size:15px;line-height:1.3}
+  .doc .d{font-size:13px;color:var(--ink-soft);margin-top:2px}
+  .stage-tag{font-size:12px;color:var(--blue);font-weight:700}
+  /* bottom nav */
+  nav{position:absolute;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--line);
+    display:flex;padding:8px 6px calc(10px + env(safe-area-inset-bottom))}
+  nav button{flex:1;background:none;border:none;font-family:inherit;cursor:pointer;
+    display:flex;flex-direction:column;align-items:center;gap:3px;padding:6px 2px;border-radius:10px;
+    color:var(--ink-soft);font-size:11px;font-weight:700}
+  nav button .ic{font-size:20px;line-height:1}
+  nav button.active{color:var(--pine)}
+  nav button.active .ic{transform:scale(1.05)}
+  nav button:focus-visible{outline:3px solid var(--amber);outline-offset:-3px}
+  .badge{position:relative}
+  .badge::after{content:"";position:absolute;top:2px;right:22%;width:9px;height:9px;border-radius:50%;
+    background:var(--amber);border:2px solid var(--card)}
+</style>
+</head>
+<body>
+<div class="phone">
+  <header class="top">
+    <div class="brand">AUI-GA · Care Companion</div>
+    <h1 id="screenTitle">Good morning, Robert</h1>
+    <div class="sub" id="screenSub">BPH treatment path · Dr. Patel's care team</div>
+  </header>
+
+  <main class="screens">
+
+    <!-- ============ MY PATH ============ -->
+    <section class="screen active" id="s-path">
+      <div class="card next">
+        <div class="eyebrow">Your next step</div>
+        <h3>Confirm your pre-surgery phone call</h3>
+        <p>A nurse will call you <strong>Tuesday, July 21 at 10:00 AM</strong> to review your medications and answer questions before your procedure.</p>
+        <button class="btn btn-light" onclick="toast('Call confirmed. We&rsquo;ll remind you Tuesday morning.')">Confirm this call</button>
+        <button class="btn btn-ghost" onclick="go('s-msg')">I need a different time</button>
+      </div>
+
+      <div class="card">
+        <div class="eyebrow">Where you are</div>
+        <ul class="path" aria-label="Your treatment path">
+          <li class="done"><span class="dot" aria-hidden="true"></span>
+            <div class="stage">Condition identified</div>
+            <div class="note">Dr. Patel recommended UroLift — June 12</div></li>
+          <li class="done"><span class="dot" aria-hidden="true"></span>
+            <div class="stage">Health checks cleared</div>
+            <div class="note">Labs and heart clearance complete — July 2</div></li>
+          <li class="done"><span class="dot" aria-hidden="true"></span>
+            <div class="stage">Insurance approved</div>
+            <div class="note">Approved July 8 · covers surgery through Sept 14</div></li>
+          <li class="now"><span class="dot" aria-hidden="true"></span>
+            <div class="stage">Getting ready for surgery</div>
+            <div class="note">Pre-surgery call Tuesday · procedure July 29</div></li>
+          <li><span class="dot" aria-hidden="true"></span>
+            <div class="stage">Your procedure</div>
+            <div class="note">July 29 · Johns Creek Surgery Center</div></li>
+          <li><span class="dot" aria-hidden="true"></span>
+            <div class="stage">Recovery & follow-up</div>
+            <div class="note">Check-ins from your care team after surgery</div></li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- ============ AUTHORIZATION ============ -->
+    <section class="screen" id="s-auth">
+      <h2>Insurance approval</h2>
+      <div class="card">
+        <div class="eyebrow">UroLift procedure · Humana Medicare Advantage</div>
+        <div class="tracker" role="list" aria-label="Approval progress">
+          <div class="tstep done" role="listitem"><span class="tdot" aria-hidden="true"></span><span class="tlabel">Submitted</span></div>
+          <div class="tstep done" role="listitem"><span class="tdot" aria-hidden="true"></span><span class="tlabel">In review</span></div>
+          <div class="tstep done" role="listitem"><span class="tdot" aria-hidden="true"></span><span class="tlabel">Approved</span></div>
+          <div class="tstep" role="listitem"><span class="tdot" aria-hidden="true"></span><span class="tlabel">Completed</span></div>
+        </div>
+        <p style="font-size:15px;line-height:1.5;margin-top:8px">
+          <span class="pill pill-green">Approved</span>&nbsp; Your insurance approved this procedure on <strong>July 8</strong>. No further action is needed from your insurer.
+        </p>
+      </div>
+
+      <div class="deadline">
+        <div>
+          <div class="big">60</div>
+          <div class="small">days left</div>
+        </div>
+        <p><strong>Your approval covers surgery through September 14.</strong> You're scheduled for July 29 — well within your window. If your date changes, tell us right away so your approval doesn't expire.</p>
+      </div>
+
+      <div class="card">
+        <div class="eyebrow">What you may owe</div>
+        <p style="font-size:15px;line-height:1.5">Your estimated share is <strong>$285</strong> (specialist copay + facility fee). A financial counselor can walk you through this.</p>
+        <button class="btn btn-outline" style="margin-top:12px" onclick="go('s-msg')">Ask about my costs</button>
+      </div>
+    </section>
+
+    <!-- ============ MESSAGES ============ -->
+    <section class="screen" id="s-msg">
+      <h2>Messages</h2>
+      <div class="thread">
+        <div class="msg aria"><div class="who">Aria · care assistant</div>
+          Hi Robert! Your insurance approved your UroLift procedure. 🎉 Next step is a pre-surgery phone call — does Tuesday, July 21 at 10 AM work for you?</div>
+        <div class="msg me"><div class="who">You</div>
+          Yes that works. Do I stop taking my aspirin before surgery?</div>
+        <div class="msg aria"><div class="who">Aria · care assistant</div>
+          Great question — medication changes need to come from your care team, so I've flagged this for the nurse to cover on Tuesday's call. Don't change anything until you've talked with them.</div>
+      </div>
+      <div class="composer">
+        <input type="text" placeholder="Type a message…" aria-label="Type a message">
+        <button aria-label="Send" onclick="toast('Message sent to your care team.')">➤</button>
+      </div>
+      <p class="human-note">Aria is an automated assistant. Ask for a person anytime — a care team member replies within 4 business hours. <strong>For emergencies, call 911.</strong></p>
+    </section>
+
+    <!-- ============ MEDS & APPOINTMENTS ============ -->
+    <section class="screen" id="s-meds">
+      <h2>Medications</h2>
+      <div class="card">
+        <div class="med">
+          <div><div class="name">Tamsulosin 0.4 mg</div>
+            <div class="detail">1 capsule daily · 12 days of pills left</div></div>
+          <button onclick="toast('Refill request sent to your care team for approval.')">Request refill</button>
+        </div>
+        <div class="med">
+          <div><div class="name">Finasteride 5 mg</div>
+            <div class="detail">1 tablet daily · refill requested July 14</div></div>
+          <button disabled>Pending approval</button>
+        </div>
+      </div>
+      <p style="font-size:13px;color:var(--ink-soft);margin:-6px 2px 18px;line-height:1.4">
+        Refill requests go to your care team for review. You'll get a message when a refill is approved and ready.</p>
+
+      <h2>Appointments</h2>
+      <div class="card">
+        <div class="appt">
+          <div class="date-chip"><div class="mo">Jul</div><div class="day">21</div></div>
+          <div style="flex:1">
+            <div class="what">Pre-surgery phone call · 10:00 AM</div>
+            <div class="where">Nurse call — we'll call your phone</div>
+            <div class="row">
+              <button class="chipbtn solid" onclick="toast('Call confirmed.')">Confirm</button>
+              <button class="chipbtn" onclick="toast('Change request sent — the scheduling team will text you options.')">Request change</button>
+            </div>
+          </div>
+        </div>
+        <div class="appt">
+          <div class="date-chip"><div class="mo">Jul</div><div class="day">29</div></div>
+          <div style="flex:1">
+            <div class="what">UroLift procedure · arrive 6:30 AM</div>
+            <div class="where">Johns Creek Surgery Center · 6300 Hospital Pkwy</div>
+            <div class="row">
+              <button class="chipbtn" onclick="toast('Directions would open in Maps.')">Directions</button>
+              <button class="chipbtn" onclick="go('s-learn')">How to prepare</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ============ LEARN ============ -->
+    <section class="screen" id="s-learn">
+      <h2>For you right now</h2>
+      <p style="font-size:14px;color:var(--ink-soft);margin:-8px 2px 14px">
+        <span class="stage-tag">Getting ready for surgery</span> — picked for where you are on your path.</p>
+      <div class="card">
+        <div class="doc" role="button" tabindex="0" onclick="toast('Brochure would open.')">
+          <div class="icon" aria-hidden="true">📋</div>
+          <div><div class="t">Preparing for your UroLift procedure</div>
+            <div class="d">What to do the week before, day before, and morning of</div></div>
+        </div>
+        <div class="doc" role="button" tabindex="0" onclick="toast('Brochure would open.')">
+          <div class="icon" aria-hidden="true">💊</div>
+          <div><div class="t">Medications before surgery</div>
+            <div class="d">Questions to ask on your pre-surgery call</div></div>
+        </div>
+        <div class="doc" role="button" tabindex="0" onclick="toast('Brochure would open.')">
+          <div class="icon" aria-hidden="true">🏥</div>
+          <div><div class="t">Your day at Johns Creek Surgery Center</div>
+            <div class="d">Arrival, what to bring, and who can come with you</div></div>
+        </div>
+      </div>
+
+      <h2 style="margin-top:20px">About your condition</h2>
+      <div class="card">
+        <div class="doc" role="button" tabindex="0" onclick="toast('Brochure would open.')">
+          <div class="icon" aria-hidden="true">📖</div>
+          <div><div class="t">Understanding BPH</div>
+            <div class="d">What an enlarged prostate means and how it's treated</div></div>
+        </div>
+        <div class="doc" role="button" tabindex="0" onclick="toast('Brochure would open.')">
+          <div class="icon" aria-hidden="true">⚖️</div>
+          <div><div class="t">UroLift, and how it compares</div>
+            <div class="d">The option Dr. Patel recommended, alongside alternatives</div></div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <nav aria-label="Main">
+    <button class="active" data-s="s-path" onclick="go('s-path',this)"><span class="ic">🧭</span>My Path</button>
+    <button data-s="s-auth" onclick="go('s-auth',this)"><span class="ic">🛡️</span>Approval</button>
+    <button data-s="s-msg" class="badge" onclick="go('s-msg',this)"><span class="ic">💬</span>Messages</button>
+    <button data-s="s-meds" onclick="go('s-meds',this)"><span class="ic">📅</span>Care</button>
+    <button data-s="s-learn" onclick="go('s-learn',this)"><span class="ic">📚</span>Learn</button>
+  </nav>
+</div>
+
+<div id="toast" style="position:fixed;bottom:110px;left:50%;transform:translateX(-50%);
+  background:var(--ink);color:#fff;padding:12px 18px;border-radius:12px;font-size:14px;
+  font-family:'Atkinson Hyperlegible',sans-serif;opacity:0;pointer-events:none;transition:opacity .25s;
+  max-width:320px;text-align:center" role="status" aria-live="polite"></div>
+
+<script>
+const titles={
+  's-path':['Good morning, Robert','BPH treatment path · Dr. Patel\u2019s care team'],
+  's-auth':['Insurance approval','UroLift procedure · Humana'],
+  's-msg':['Your care team','Aria + AUI-GA navigators'],
+  's-meds':['Care & schedule','Medications and appointments'],
+  's-learn':['Learn','Guides picked for your stage']
+};
+function go(id, btn){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('active', b.dataset.s===id));
+  document.getElementById('screenTitle').textContent=titles[id][0];
+  document.getElementById('screenSub').textContent=titles[id][1];
+  document.querySelector('.screens').scrollTop=0;
+}
+let tt;
+function toast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg; t.style.opacity=1;
+  clearTimeout(tt); tt=setTimeout(()=>t.style.opacity=0, 2600);
+}
+</script>
+</body>
+</html>
